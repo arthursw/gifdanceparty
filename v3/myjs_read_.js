@@ -1,4 +1,3 @@
-
 var ALL_DANCERS = [
 { name: "alexg", artist: "", category: "irl" },
 { name: "alienhands", artist: "", category: "" },
@@ -301,13 +300,14 @@ var is_dragging = false;
 var global_volume = 70;
 
 var ALL_SCENES = [
+	{name:"annif_daphne2.jpg"},
 	{name:"dancefloor_1.jpg"},
 	{name:"dancefloor_7b.jpg"},
 	{name:"dancefloor_8.jpg"},
 	{name:"burnm.jpg"},
 	{name:"dancefloor_5.jpg"},
 	{name:"dancefloor_6.jpg"},
-	{name:"sadroom2.jpg"},
+	{name: "sadroom2.jpg"},
 	{name:"dancefloor_9.jpg"},
 	{name:"berghain.jpg"},
 	{name:"dancefloor_11.jpg"},
@@ -324,7 +324,7 @@ var ALL_SCENES = [
 	{name:"dancefloor_16.jpg"},
 	{name:"dancefloor_17.jpg"},
 ];
-var SCENE_INDEX = 1;
+var SCENE_INDEX = 0;
 
 var ALL_SONGS = [
 	{name:"gdp_halffull.mp3"},
@@ -364,6 +364,7 @@ $(document).ready(function(){
 	$("#dancers_container").hide();
 	$("#artists_container").hide();
 	$("#about_container").hide();
+	// Set a default background, which might be overwritten by loadFromURL()
 	$("#dancefloor").backstretch("backgrounds/"+ALL_SCENES[SCENE_INDEX].name);
 	preload();
 	
@@ -383,6 +384,7 @@ $(document).ready(function(){
 		SCENE_INDEX++;
 		if(SCENE_INDEX>=ALL_SCENES.length){SCENE_INDEX=0;}
 		$("#dancefloor").backstretch("backgrounds/"+ALL_SCENES[SCENE_INDEX].name);
+		updateURL(); // ADDED: Update URL on scene change
 	});
 
 	// CHANGE SCENE _______________________________________________________________________________________________
@@ -391,6 +393,7 @@ $(document).ready(function(){
 		if(song_num>buzz.sounds.length-1){song_num=0;}
 		myGroup.stop(); 
 		buzz.sounds[song_num].play().setVolume(global_volume);
+		updateURL(); // ADDED: Update URL on music change
 	});
 
 	// DANCERS _______________________________________________________________________________________________
@@ -457,6 +460,7 @@ $(document).ready(function(){
 	$(document).on('click','.close_dancer',function(){
 		var uid = $(this).closest(".dance_outter").attr("id");
 		$("#"+uid).remove();
+		updateURL(); // ADDED: Update URL on remove
 	});
 
 	// FRONT/BACK DANCER _______________________________________________________________________________________________
@@ -464,11 +468,13 @@ $(document).ready(function(){
 		var uid = $(this).closest(".dance_outter").attr("id");
 		max_depth++;
 		$("#"+uid).css("z-index",max_depth);
+		updateURL(); // ADDED: Update URL on z-index change
 	});
 	$(document).on('click','.bback',function(){
 		var uid = $(this).closest(".dance_outter").attr("id");
 		min_depth--;
 		$("#"+uid).css("z-index",min_depth);
+		updateURL(); // ADDED: Update URL on z-index change
 	});
 
 	// CLONE DANCER _______________________________________________________________________________________________
@@ -495,6 +501,7 @@ $(document).ready(function(){
 	      flip_element.removeClass("flip-h");
 	      flip_element.attr("data-flip","false");
 	    }
+		updateURL(); // ADDED: Update URL on flip
 	});
 
 	// ABOUT _______________________________________________________________________________________________
@@ -520,49 +527,18 @@ $(document).ready(function(){
 });
 
 
-
-
-
-
-
-
-
-
-
 //________________________________________________________ INIT DEFAULT DANCEFLOOR
 function init_default(){ 
-
-	/*
-	makeitrain [x:0.41,y:0.41,w:0.18]
-	pixelbabes [x:0.33,y:0.28,w:0.36]
-	ned [x:0.08,y:0.45,w:0.29]
-	baldi [x:0.67,y:0.41,w:0.26]
-	*/
 	var bw = parseInt($("body").width());
 	var bh = parseInt($("body").height());
 	add_a_dancer("makeitrain","", 0.41*bw, 0.41*bh, 501, 0.18*bw, true);
 	add_a_dancer("ned","", 0.08*bw, 0.45*bh, 503, 0.29*bw, true);
 	add_a_dancer("baldi","", 0.67*bw, 0.41*bh, 504, 0.26*bw, true);
 	max_depth = 505;
-
-	
+	updateURL(); // Create a shareable URL for the default scene
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 //___________________________________________________________________________________ ADD A DANCER
-
 function add_a_dancer(name,category,_x,_y,_z,_w,preload){
 
 	if(_x===undefined||_x===null){
@@ -611,36 +587,15 @@ function add_a_dancer(name,category,_x,_y,_z,_w,preload){
 		$("#"+uid).find(".shadow").remove(); //no shadow for overlay
 	}
 
-	// var w = parseInt($("#"+uid).find(".shadow").css("width"));
-	// $("#"+uid).find(".shadow").css("margin-bottom",(-w/8)+"px");
-
 	DANCER_COUNT++;
-
+    // Only update URL if it's not part of the initial scene load
+    if(preload !== true){
+        updateURL();
+    }
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 //___________________________________________________________________________________ RESIZABLE
-
 function all_resizable(){ 
 	$(".resizer").resizable({
 		aspectRatio: true,
@@ -649,17 +604,14 @@ function all_resizable(){
 		maxHeight: gif_max_height,
 		resize:function(event,ui){
 			$(this).parent().css("width",ui.size.width+"px").css("height",ui.size.height+"px");
-			var wPct = parseFloat( ui.size.width / parseInt($("body").width()) );
-			console.log('pct width: ' + wPct);
 		},
 		stop:function(event,ui){
-			//nothing
+			updateURL(); // ADDED: Update URL on resize stop
 		}
 	});
 }
 
 //___________________________________________________________________________________ DRAGGABLE
-
 function all_draggable(){ 
 	$(".dance_outter").draggable({
 		scroll: false,
@@ -667,47 +619,22 @@ function all_draggable(){
 			is_dragging = true;
 		},
 		drag: function(event,ui){ 
-            var offset = $(this).offset();
-            var xPct = parseFloat( offset.left / parseInt($("body").width()) );
-            var yPct = parseFloat( offset.top / parseInt($("body").height()) );
-            console.log('pct x: ' + xPct);
-            console.log('pct y: ' + yPct);
+            // no need to update on drag, it's too intensive
 		},
 		stop:function(event,ui){
             is_dragging = false;
+			updateURL(); // ADDED: Update URL on drag stop
 		}
 	});
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 //___________________________________________________________________________________ PRELOAD
 function preload(){ 
 
 	var loader = new PxLoader(); 
 	for(var i=0;i<ALL_SCENES.length;i++){
-		loader.addImage("backgrounds/"+ALL_SCENES[SCENE_INDEX].name);	
+		// Use the correct path for preloading
+		loader.addImage("backgrounds/"+ALL_SCENES[i].name);	
 	}
 	loader.addCompletionListener(function() { 
 	    done_preload();
@@ -745,19 +672,125 @@ function preload(){
 	myGroup = new buzz.group([rex,money,walkmen,whitehorse,spiltmilk,spiltmilk2,rex2,bazz,breadfish,singalong,fatboy,grounded,trololo,sandstorm,nopanties,halffull,heman,wegotyou,bubblebutt,hotlineloop,twist,Taylor_shake_it_off,oakenfold,nahnah]); 
 
 	myGroup.setVolume(global_volume);
-	
-
 }
+
+// MODIFIED: This function now checks for a shared URL first
 function done_preload(){
 	console.log("preload complete");
-	init_default();
+    // Try to load from URL first. If it returns false (no hash), load the default.
+    if (!loadFromURL()) {
+	    init_default();
+    }
 	setTimeout(()=>{
 		$("#loading_container").fadeOut(250);
-	},3000);
+	},1000); // Shortened delay
 }
 
-//___________________________________________________________________________________ OTHER FUNCTIONS
 
+//___________________________________________________________________________________ NEW - URL SHARING FUNCTIONS
+
+/**
+ * Gathers all scene data, encodes it, and updates the window's URL hash.
+ */
+function updateURL() {
+    var sceneData = {
+        d: [], // Dancers
+        s: SCENE_INDEX, // Scene
+        m: song_num // Music
+    };
+
+    $(".dance_outter").each(function() {
+        var dancerEl = $(this);
+        var resizerEl = dancerEl.find(".resizer");
+        var dancerImg = dancerEl.find(".dancer");
+
+        var dancer = {
+            n: dancerEl.attr("data-name"),
+            // Store positions and width as percentages for better responsiveness
+            x: parseFloat(dancerEl.css("left")) / $("body").width(),
+            y: parseFloat(dancerEl.css("top")) / $("body").height(),
+            w: parseFloat(resizerEl.css("width")) / $("body").width(),
+            z: parseInt(dancerEl.css("z-index")),
+            f: dancerImg.attr("data-flip") === "true" ? 1 : 0 // 1 for flipped, 0 for normal
+        };
+        sceneData.d.push(dancer);
+    });
+
+    // btoa() creates a Base64-encoded string from a string.
+    var encodedData = btoa(JSON.stringify(sceneData));
+    window.location.hash = encodedData;
+}
+
+
+/**
+ * Reads data from URL hash, decodes it, and builds the scene.
+ * @returns {boolean} - True if a scene was loaded from URL, false otherwise.
+ */
+function loadFromURL() {
+    // Check if there is a hash and it's not empty
+    if (!window.location.hash || window.location.hash.length < 2) return false;
+
+    try {
+        var encodedData = window.location.hash.substring(1);
+        // atob() decodes a Base64-encoded string.
+        var decodedData = atob(encodedData);
+        var sceneData = JSON.parse(decodedData);
+
+        // Clear the dancefloor before adding new elements
+        $("#dancefloor").empty();
+
+        var maxZ = 0;
+        if (sceneData.d && Array.isArray(sceneData.d)) {
+            sceneData.d.forEach(function(dancer) {
+                var bodyWidth = $("body").width();
+                var bodyHeight = $("body").height();
+                // Convert percentage-based positions back to pixels
+                var x_pos = dancer.x * bodyWidth;
+                var y_pos = dancer.y * bodyHeight;
+                var width = dancer.w * bodyWidth;
+                
+                var dancerInfo = ALL_DANCERS.find(d => d.name === dancer.n);
+                var category = dancerInfo ? dancerInfo.category : "";
+
+                add_a_dancer(dancer.n, category, x_pos, y_pos, dancer.z, width, true);
+                
+                // Find the dancer element we just added to set its flip state
+                var addedDancerEl = $(".dance_outter").last();
+                if (dancer.f === 1) {
+                    var flip_element = addedDancerEl.find(".dancer");
+                    flip_element.addClass("flip-h");
+                    flip_element.attr("data-flip","true");
+                }
+
+                // Track the highest z-index to set the global max_depth correctly
+                if(dancer.z > maxZ) {
+                    maxZ = dancer.z;
+                }
+            });
+        }
+        max_depth = maxZ > 0 ? maxZ + 1 : 505;
+
+        // Load Scene
+        SCENE_INDEX = sceneData.s || 0;
+		if(SCENE_INDEX >= ALL_SCENES.length){ SCENE_INDEX = 0; } // Safety check
+		$("#dancefloor").backstretch("backgrounds/"+ALL_SCENES[SCENE_INDEX].name);
+
+        // Load Music
+        song_num = sceneData.m || 0;
+        if(song_num > buzz.sounds.length-1){ song_num = 0; } // Safety check
+
+        return true; // Successfully loaded from URL
+
+    } catch (e) {
+        console.error("Failed to load scene from URL:", e);
+        // Clear the invalid hash to prevent future errors
+        window.location.hash = "";
+        return false; // Failed to load
+    }
+}
+
+
+//___________________________________________________________________________________ OTHER FUNCTIONS
 function makeid(){
   var text = "";
   var possible = "abcdefghijklmnopqrstuvwxyz";
@@ -768,7 +801,6 @@ function makeid(){
 
 
 //___________________________________________________________________________________ RESPONSIVENESS
-
 function responsive(){
 	$(".centerxy").each(function(){ $(this).center(1,1); });
 	$(".centerx").each(function(){ $(this).center(1,0); });
@@ -782,16 +814,13 @@ $(document).ready(function(){
 });
 $(window).resize(function(){
 	responsive()
+    // OPTIONAL: Could call updateURL() here if you want positions to be perfect after a resize,
+    // but it might create too many history entries. Dragging an item after resize will fix it.
 });
 $.fn.center = function(x,y){
 	if(x==1){this.css("left", Math.max(0, (($(this).parent().width() - $(this).outerWidth()) / 2) ) + "px");}
 	if(y==1){this.css("top", Math.max(0, (($(this).parent().height() - $(this).outerHeight()) / 2) ) + "px");}
 	return this;
 };
-
-
-
-
-
 
 document.addEventListener('contextmenu', event => event.preventDefault());
